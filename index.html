@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conclave 2023 - L'Élection Secrète</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'cinzel': ['"Cinzel"', 'serif'],
+                        'cormorant': ['"Cormorant Garamond"', 'serif'],
+                    },
+                    animation: {
+                        'flicker': 'flicker 4s infinite',
+                        'float': 'float 8s ease-in-out infinite',
+                        'pulse-glow': 'pulse-glow 4s infinite',
+                    },
+                    keyframes: {
+                        flicker: {
+                            '0%, 2%, 60%, 62%, 100%': { opacity: 1 },
+                            '1%, 61%': { opacity: 0.3 },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        'pulse-glow': {
+                            '0%, 100%': { 'box-shadow': '0 0 10px rgba(185, 28, 28, 0)' },
+                            '50%': { 'box-shadow': '0 0 20px rgba(185, 28, 28, 0.6)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/TextPlugin.min.js"></script>
+    <style>
+        :root {
+            --color-primary: 185, 28, 28;
+            --color-secondary: 180, 83, 9;
+            --color-dark: 10, 10, 10;
+        }
+        
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background-color: rgb(var(--color-dark));
+            color: rgba(255, 255, 255, 0.9);
+            overflow-x: hidden;
+        }
+        
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.7) 100%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .smoke-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://i.ibb.co/0jq7R0y/smoke-white.png') center/cover no-repeat;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+            mix-blend-mode: screen;
+        }
+        
+        .gold-border {
+            position: relative;
+        }
+        
+        .gold-border::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 1px solid transparent;
+            background: linear-gradient(135deg, rgba(212,175,55,0.5), rgba(212,175,55,0.2)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(var(--color-primary), 0.3), 0 10px 10px -5px rgba(var(--color-primary), 0.1);
+        }
+        
+        .text-stroke {
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+            text-stroke: 1px rgba(255, 255, 255, 0.2);
+        }
+        
+        .floating-candle {
+            filter: drop-shadow(0 0 10px rgba(255, 196, 0, 0.5));
+        }
+        
+        .timeline-line {
+            background: linear-gradient(to bottom, rgba(var(--color-primary), 0.8), rgba(var(--color-secondary), 0.8));
+        }
+        
+        .parallax-bg {
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        /* Smoke Styles */
+        .smoke-1, .smoke-2, .smoke-3 {
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%);
+            filter: blur(30px);
+        }
+
+        /* Confetti Styles */
+        .confetti {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #f00;
+            opacity: 0;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        /* Light Beam Animation */
+        @keyframes lightBeam {
+            0% { height: 0; opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { height: 100vh; opacity: 0; }
+        }
+
+        .light-beam {
+            animation: lightBeam 2s ease-out forwards;
+        }
+
+        /* Step Item Hover Effect */
+        .step-item {
+            transition: all 0.3s ease;
+        }
+
+        .step-item:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 30px -5px rgba(220, 38, 38, 0.3);
+        }
+
+        /* Announcement Button Glow */
+        .announcement-button {
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.3);
+        }
+
+        .announcement-button:hover {
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.5);
+        }
+
+        /* Pope Slider Styles */
+        .pope-card {
+            opacity: 0;
+            transform: translateX(100%);
+            pointer-events: none;
+        }
+
+        .pope-card.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: all;
+        }
+
+        .pagination-dot.active {
+            background-color: rgb(220, 38, 38);
+            transform: scale(1.2);
+        }
+
+        /* Hover Effects */
+        .pope-card:hover img {
+            transform: scale(1.05);
+        }
+
+        #prev-pope:hover, #next-pope:hover {
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        /* Navbar Styles */
+        .nav-link:hover span::after {
+            width: 100%;
+        }
+
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+
+        .nav-toggle.active span:nth-child(1) {
+            transform: translateY(8px) rotate(45deg);
+        }
+
+        .nav-toggle.active span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .nav-toggle.active span:nth-child(3) {
+            transform: translateY(-8px) rotate(-45deg);
+        }
+
+        /* Scroll Indicator */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(to right, rgb(220, 38, 38), rgb(185, 28, 28));
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Vignette Effect -->
+    <div class="vignette"></div>
+    
+    <!-- Smoke Overlay -->
+    <div class="smoke-overlay" id="smoke-overlay"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50">
+        <!-- Navbar Background -->
+        <div class="navbar-bg absolute inset-0 bg-black/80 backdrop-blur-md border-b border-white/10 transform -translate-y-full"></div>
+        
+        <!-- Main Navbar -->
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <a href="#" class="nav-logo cinzel text-2xl font-bold text-white transform translate-y-[-100px] opacity-0">
+                    CONCLAVE<span class="text-red-600"></span>
+                </a>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8">
+                    <a href="#histoire" class="nav-link cormorant text-lg font-medium text-white/80 hover:text-red-400 transition-colors transform translate-y-[-100px] opacity-0">
+                        <span class="relative">
+                            Histoire
+                            <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 transition-all duration-300"></span>
+                        </span>
+                    </a>
+                    <a href="#processus" class="nav-link cormorant text-lg font-medium text-white/80 hover:text-red-400 transition-colors transform translate-y-[-100px] opacity-0">
+                        <span class="relative">
+                            Processus
+                            <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 transition-all duration-300"></span>
+                        </span>
+                    </a>
+                    <a href="#election" class="nav-link cormorant text-lg font-medium text-white/80 hover:text-red-400 transition-colors transform translate-y-[-100px] opacity-0">
+                        <span class="relative">
+                            Élection
+                            <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 transition-all duration-300"></span>
+                        </span>
+                    </a>
+                    <a href="#papes" class="nav-link cormorant text-lg font-medium text-white/80 hover:text-red-400 transition-colors transform translate-y-[-100px] opacity-0">
+                        <span class="relative">
+                            Papes
+                            <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-red-600 transition-all duration-300"></span>
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button class="md:hidden text-white nav-toggle transform translate-y-[-100px] opacity-0" id="mobile-menu-button">
+                    <div class="w-6 h-5 relative flex flex-col justify-between">
+                        <span class="w-full h-0.5 bg-white transform transition-all duration-300"></span>
+                        <span class="w-full h-0.5 bg-white transform transition-all duration-300"></span>
+                        <span class="w-full h-0.5 bg-white transform transition-all duration-300"></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu fixed inset-0 bg-black/95 backdrop-blur-lg transform translate-x-full transition-transform duration-500 z-40">
+            <div class="container mx-auto px-6 py-8">
+                <div class="flex flex-col space-y-8">
+                    <a href="#histoire" class="mobile-nav-link cormorant text-2xl font-medium text-white/80 hover:text-red-400 transition-colors">
+                        Histoire
+                    </a>
+                    <a href="#processus" class="mobile-nav-link cormorant text-2xl font-medium text-white/80 hover:text-red-400 transition-colors">
+                        Processus
+                    </a>
+                    <a href="#election" class="mobile-nav-link cormorant text-2xl font-medium text-white/80 hover:text-red-400 transition-colors">
+                        Élection
+                    </a>
+                    <a href="#papes" class="mobile-nav-link cormorant text-2xl font-medium text-white/80 hover:text-red-400 transition-colors">
+                        Papes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="min-h-screen flex items-center justify-center relative overflow-hidden pt-20">
+        <!-- Background Video -->
+        <video autoplay muted loop class="absolute w-full h-full object-cover opacity-40">
+            <source src="images/CONCLAVE Bande.mp4" type="video/mp4">
+        </video>
+        
+        <!-- Floating Candles -->
+        <div class="absolute top-1/4 left-1/4 w-8 h-24 bg-gradient-to-b from-yellow-800 to-gray-900 rounded-b-lg floating-candle animate-float" style="animation-delay: 0s;"></div>
+        <div class="absolute top-1/3 right-1/4 w-8 h-24 bg-gradient-to-b from-yellow-800 to-gray-900 rounded-b-lg floating-candle animate-float" style="animation-delay: 1s;"></div>
+        <div class="absolute bottom-1/4 left-1/3 w-8 h-24 bg-gradient-to-b from-yellow-800 to-gray-900 rounded-b-lg floating-candle animate-float" style="animation-delay: 2s;"></div>
+        
+        <div class="container mx-auto px-4 relative z-10 text-center">
+            <h1 class="cinzel text-6xl md:text-8xl lg:text-9xl font-bold mb-6 text-white">
+                <span class="text-transparent text-stroke">LE</span> 
+                <span class="text-red-600">CONCLAVE</span>
+            </h1>
+            <p class="cormorant text-xl md:text-2xl max-w-2xl mx-auto mb-10 italic">
+                "Dans le silence de la Chapelle Sixtine, l'Esprit Saint guide le choix des cardinaux"
+            </p>
+            <button class="px-10 py-4 bg-gradient-to-r from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 text-lg cinzel font-bold rounded-sm transition-all duration-500 transform hover:scale-105 shadow-lg hover:shadow-red-900/50 animate-pulse-glow">
+                Découvrir les Secrets
+            </button>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+        </div>
+    </section>
+    
+    <!-- History Section -->
+    <section id="histoire" class="py-24 relative">
+        <div class="absolute inset-0 bg-black/50 z-0 parallax-bg" style="background-image: url('https://images.unsplash.com/photo-1589998059171-988d887df646?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');"></div>
+        
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="text-center mb-20">
+                <h2 class="cinzel text-4xl md:text-5xl font-bold mb-4 text-white">
+                    <span class="text-red-600">2000</span> Ans d'Histoire
+                </h2>
+                <div class="w-24 h-1 bg-gradient-to-r from-red-900 to-red-600 mx-auto"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-6xl mx-auto">
+                <!-- History Card 1 -->
+                <div class="bg-black/70 rounded-lg border border-white/10 p-8 card-hover gold-border">
+                    <div class="text-5xl text-red-600 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <h3 class="cinzel text-2xl text-white mb-4">De Saint Pierre à Nos Jours</h3>
+                    <p class="cormorant text-lg leading-relaxed">
+                        Le conclave trouve ses racines dans l'élection de Saint Pierre comme premier évêque de Rome. Au fil des siècles, le processus s'est formalisé pour devenir la cérémonie secrète que nous connaissons aujourd'hui.
+                    </p>
+                </div>
+                
+                <!-- History Card 2 -->
+                <div class="bg-black/70 rounded-lg border border-white/10 p-8 card-hover gold-border">
+                    <div class="text-5xl text-red-600 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                    </div>
+                    <h3 class="cinzel text-2xl text-white mb-4">La Chapelle Sixtine</h3>
+                    <p class="cormorant text-lg leading-relaxed">
+                        Depuis 1878, tous les conclaves se tiennent sous les fresques magistrales de Michel-Ange. Ce lieu sacré devient alors le théâtre d'un des processus électoraux les plus mystérieux au monde.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Timeline -->
+            <div class="max-w-4xl mx-auto mt-24">
+                <div class="relative pl-8 mb-12">
+                    <div class="absolute left-0 top-0 w-1 h-full timeline-line"></div>
+                    
+                    <!-- Timeline Item 1 -->
+                    <div class="relative mb-12">
+                        <div class="absolute left-0 top-0 w-4 h-4 bg-red-600 rounded-full transform -translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="pl-8">
+                            <h3 class="cinzel text-2xl text-white mb-2">33-67 : Saint Pierre</h3>
+                            <p class="cormorant text-lg leading-relaxed">Premier évêque de Rome choisi directement par le Christ. La succession apostolique commence avec les premiers papes élus par le clergé et le peuple romain.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Timeline Item 2 -->
+                    <div class="relative mb-12">
+                        <div class="absolute left-0 top-0 w-4 h-4 bg-red-600 rounded-full transform -translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="pl-8">
+                            <h3 class="cinzel text-2xl text-white mb-2">1059 : Nicolas II</h3>
+                            <p class="cormorant text-lg leading-relaxed">Le droit d'élection est réservé aux cardinaux-évêques pour limiter les interférences politiques et impériales dans l'élection pontificale.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Timeline Item 3 -->
+                    <div class="relative">
+                        <div class="absolute left-0 top-0 w-4 h-4 bg-red-600 rounded-full transform -translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="pl-8">
+                            <h3 class="cinzel text-2xl text-white mb-2">1274 : Grégoire X</h3>
+                            <p class="cormorant text-lg leading-relaxed">Institution du conclave (cum clave) après une vacance de 3 ans. Les cardinaux sont enfermés jusqu'à l'élection pour accélérer le processus.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Process Section -->
+    <section id="processus" class="py-24 relative bg-black z-10">
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="text-center mb-20">
+                <h2 class="cinzel text-4xl md:text-5xl font-bold mb-4 text-white">
+                    Le <span class="text-red-600">Processus</span> Secret
+                </h2>
+                <p class="cormorant text-xl max-w-2xl mx-auto">
+                    Découvrez les étapes mystérieuses de l'élection du successeur de Saint Pierre
+                </p>
+                <div class="w-24 h-1 bg-gradient-to-r from-red-900 to-red-600 mx-auto mt-4"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Process Card 1 -->
+                <div class="bg-gradient-to-b from-black/80 to-black/50 rounded-lg border border-white/10 p-8 card-hover">
+                    <div class="text-5xl text-red-600 mb-4 animate-pulse">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                    </div>
+                    <h3 class="cinzel text-2xl text-white mb-4">Extra Omnes</h3>
+                    <p class="cormorant text-lg leading-relaxed">
+                        "Tous dehors!" Les cardinaux sont enfermés dans la Chapelle Sixtine après avoir prêté serment de secret absolu sous peine d'excommunication.
+                    </p>
+                </div>
+                
+                <!-- Process Card 2 -->
+                <div class="bg-gradient-to-b from-black/80 to-black/50 rounded-lg border border-white/10 p-8 card-hover">
+                    <div class="text-5xl text-red-600 mb-4 animate-pulse" style="animation-delay: 0.5s;">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h3 class="cinzel text-2xl text-white mb-4">Scrutin Secret</h3>
+                    <p class="cormorant text-lg leading-relaxed">
+                        Chaque cardinal écrit un nom sur un bulletin avec la mention "Eligo in Summum Pontificem". Le vote a lieu matin et soir jusqu'à l'élection.
+                    </p>
+                </div>
+                
+                <!-- Process Card 3 -->
+                <div class="bg-gradient-to-b from-black/80 to-black/50 rounded-lg border border-white/10 p-8 card-hover">
+                    <div class="text-5xl text-red-600 mb-4 animate-pulse" style="animation-delay: 1s;">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                        </svg>
+                    </div>
+                    <h3 class="cinzel text-2xl text-white mb-4">Fumée Blanche</h3>
+                    <p class="cormorant text-lg leading-relaxed">
+                        Les bulletins sont brûlés avec un produit chimique pour produire la fumée blanche (élection) ou noire (pas de résultat).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Election Section -->
+    <section id="election" class="min-h-screen flex items-center justify-center relative overflow-hidden py-24">
+        <!-- Background Elements -->
+        <div class="absolute inset-0 bg-black/80 z-0 parallax-bg" style="background-image: url('images/conclave.jpeg');"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/50 z-0"></div>
+        
+        <!-- Smoke Elements -->
+        <div class="smoke-container absolute inset-0 pointer-events-none z-20">
+            <div class="smoke-1 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 opacity-0"></div>
+            <div class="smoke-2 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 opacity-0"></div>
+            <div class="smoke-3 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 opacity-0"></div>
+        </div>
+
+        <!-- Confetti Container -->
+        <div class="confetti-container absolute inset-0 pointer-events-none z-30"></div>
+
+        <!-- Light Beam Effect -->
+        <div class="light-beam absolute top-0 left-1/2 transform -translate-x-1/2 w-1 h-0 bg-gradient-to-b from-yellow-500/50 to-transparent opacity-0"></div>
+        
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <!-- Main Title -->
+                <div class="title-container relative mb-16">
+                    <h2 class="cinzel text-6xl md:text-8xl font-bold text-white opacity-0 transform translate-y-10" id="main-title">
+                        <span class="text-transparent text-stroke inline-block">HABEMUS</span> 
+                        <span class="text-red-600 inline-block">PAPAM</span>
+                    </h2>
+                    <div class="absolute -bottom-4 left-1/2 transform -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-red-600 to-transparent opacity-0" id="title-underline"></div>
+                </div>
+
+                <!-- Process Steps -->
+                <div class="process-steps space-y-8 mb-16 opacity-0" id="process-steps">
+                    <div class="step-item bg-black/40 backdrop-blur-sm p-6 rounded-lg border border-white/10 transform translate-x-[-50px]">
+                        <div class="flex items-center space-x-4">
+                            <div class="step-number w-12 h-12 rounded-full bg-red-600/20 border border-red-600 flex items-center justify-center text-2xl cinzel text-red-400">1</div>
+                            <p class="cormorant text-xl text-white/90">Le cardinal doyen demande au nouvel élu :</p>
+                        </div>
+                        <p class="cinzel text-2xl text-red-400 italic mt-4 ml-16">"Acceptez-vous votre élection canonique comme Souverain Pontife ?"</p>
+                    </div>
+
+                    <div class="step-item bg-black/40 backdrop-blur-sm p-6 rounded-lg border border-white/10 transform translate-x-[50px]">
+                        <div class="flex items-center space-x-4">
+                            <div class="step-number w-12 h-12 rounded-full bg-red-600/20 border border-red-600 flex items-center justify-center text-2xl cinzel text-red-400">2</div>
+                            <p class="cormorant text-xl text-white/90">Le nouveau Pape choisit son nom et revêt la soutane blanche</p>
+                        </div>
+                    </div>
+
+                    <div class="step-item bg-black/40 backdrop-blur-sm p-6 rounded-lg border border-white/10 transform translate-x-[-50px]">
+                        <div class="flex items-center space-x-4">
+                            <div class="step-number w-12 h-12 rounded-full bg-red-600/20 border border-red-600 flex items-center justify-center text-2xl cinzel text-red-400">3</div>
+                            <p class="cormorant text-xl text-white/90">Le cardinal protodiacre annonce au monde :</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Announcement Button -->
+                <button class="announcement-button px-12 py-6 bg-gradient-to-r from-red-900 to-red-800 hover:from-red-800 hover:to-red-700 text-xl cinzel font-bold rounded-sm transition-all duration-500 transform hover:scale-105 mb-16 group relative overflow-hidden opacity-0" id="habemus-button">
+                    <span class="relative z-10 group-hover:text-white">l'Annonce Pontificale</span>
+                    <div class="absolute inset-0 bg-gradient-to-r from-red-600/0 via-red-600/20 to-red-600/0 transform -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                </button>
+
+                <!-- Pope Announcement -->
+                <div class="pope-announcement bg-black/80 backdrop-blur-md p-12 rounded-lg border border-white/10 hidden transform transition-all duration-500" id="pope-announcement">
+                    <div class="relative">
+                        <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 w-24 h-1 bg-gradient-to-r from-red-900 to-red-600"></div>
+                        <p class="cormorant text-3xl md:text-4xl mb-6 italic text-white/90">"Annuntio vobis gaudium magnum:</p>
+                        <p class="cinzel text-5xl md:text-6xl text-red-400 mb-8" id="pope-name">...</p>
+                        <div class="flex justify-center mb-8">
+                            <div class="w-32 h-1 bg-gradient-to-r from-red-900 to-red-600"></div>
+                        </div>
+                        <p class="cormorant text-2xl italic text-white/70">Cardinal protodiacre</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Popes Section -->
+    <section id="papes" class="py-24 relative bg-black/80 overflow-hidden">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-20">
+                <h2 class="cinzel text-4xl md:text-5xl font-bold mb-4 text-white">
+                    Les <span class="text-red-600">Derniers Pontifes</span>
+                </h2>
+                <div class="w-24 h-1 bg-gradient-to-r from-red-900 to-red-600 mx-auto"></div>
+            </div>
+
+            <!-- Pope Slider Container -->
+            <div class="pope-slider-container relative max-w-6xl mx-auto">
+                <!-- Navigation Arrows -->
+                <button class="absolute left-0 top-1/2 transform -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 p-4 rounded-full transition-all duration-300" id="prev-pope">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <button class="absolute right-0 top-1/2 transform -translate-y-1/2 z-20 bg-black/50 hover:bg-black/70 p-4 rounded-full transition-all duration-300" id="next-pope">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+
+                <!-- Pope Cards Container -->
+                <div class="pope-cards-container relative h-[600px] overflow-hidden">
+                    <!-- Pope Card 1 -->
+                    <div class="pope-card absolute inset-0 bg-black/90 rounded-lg border border-white/10 transform transition-all duration-500" data-index="0">
+                        <div class="grid grid-cols-1 md:grid-cols-2 h-full">
+                            <div class="relative overflow-hidden rounded-l-lg">
+                                <img src="images/franc.jpeg" 
+                                     alt="Pape François" 
+                                     class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                            </div>
+                            <div class="p-8 flex flex-col justify-center">
+                                <h3 class="cinzel text-4xl text-white mb-4">François</h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">2013 - 2025</p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">Buenos Aires, Argentine</p>
+                                    </div>
+                                    <div class="mt-6">
+                                        <p class="cormorant text-lg text-white/80 leading-relaxed">
+                                            Premier pape jésuite et premier pape non européen depuis plus de 1200 ans. 
+                                            Son pontificat a été marqué par des réformes importantes dans l'Église catholique 
+                                            et un engagement fort en faveur des pauvres et de l'environnement.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pope Card 2 -->
+                    <div class="pope-card absolute inset-0 bg-black/90 rounded-lg border border-white/10 transform transition-all duration-500" data-index="1">
+                        <div class="grid grid-cols-1 md:grid-cols-2 h-full">
+                            <div class="relative overflow-hidden rounded-l-lg">
+                                <img src="images/jean2.jpeg" 
+                                     alt="Pape Jean-Paul II" 
+                                     class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                            </div>
+                            <div class="p-8 flex flex-col justify-center">
+                                <h3 class="cinzel text-4xl text-white mb-4">Jean-Paul II</h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">1978 - 2005</p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">Wadowice, Pologne</p>
+                                    </div>
+                                    <div class="mt-6">
+                                        <p class="cormorant text-lg text-white/80 leading-relaxed">
+                                            Premier pape non italien depuis 455 ans. Son pontificat de 26 ans a été l'un des plus longs 
+                                            de l'histoire. Il a joué un rôle crucial dans la chute du communisme et a effectué plus de 
+                                            100 voyages apostoliques à travers le monde.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pope Card 3 -->
+                    <div class="pope-card absolute inset-0 bg-black/90 rounded-lg border border-white/10 transform transition-all duration-500" data-index="2">
+                        <div class="grid grid-cols-1 md:grid-cols-2 h-full">
+                            <div class="relative overflow-hidden rounded-l-lg">
+                                <img src="images/jean1.jpeg" 
+                                     alt="Pape Jean-Paul I" 
+                                     class="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                            </div>
+                            <div class="p-8 flex flex-col justify-center">
+                                <h3 class="cinzel text-4xl text-white mb-4">Jean-Paul I</h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">1978</p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <p class="cormorant text-xl text-white/90">Forno di Canale, Italie</p>
+                                    </div>
+                                    <div class="mt-6">
+                                        <p class="cormorant text-lg text-white/80 leading-relaxed">
+                                            Surnommé "le Pape du sourire", son pontificat a été l'un des plus courts de l'histoire, 
+                                            ne durant que 33 jours. Il est connu pour son style simple et chaleureux, marquant un 
+                                            changement significatif dans la communication papale.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pagination Dots -->
+                <div class="flex justify-center space-x-2 mt-8">
+                    <button class="pagination-dot w-3 h-3 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300" data-index="0"></button>
+                    <button class="pagination-dot w-3 h-3 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300" data-index="1"></button>
+                    <button class="pagination-dot w-3 h-3 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300" data-index="2"></button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="py-12 bg-black/90 border-t border-white/10">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="cinzel text-2xl font-bold text-white mb-6 md:mb-0">
+                    CONCLAVE<span class="text-red-600"></span>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-white hover:text-red-400 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z" />
+                        </svg>
+                    </a>
+                    <a href="#" class="text-white hover:text-red-400 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                        </svg>
+                    </a>
+                    <a href="#" class="text-white hover:text-red-400 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+            <div class="border-t border-white/10 mt-8 pt-8 text-center">
+                <p class="cormorant text-sm text-white/70">
+                    © 2025 Conclave. Tous droits réservés. 
+                    <br class="md:hidden">
+                </p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- GSAP Animations -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            gsap.registerPlugin(ScrollTrigger, TextPlugin);
+
+            // Set initial states
+            gsap.set('section', { opacity: 1 });
+            gsap.set('.card-hover', { opacity: 1 });
+            gsap.set('.group', { opacity: 1 });
+
+            // HERO SECTION
+            const heroTL = gsap.timeline();
+            heroTL.from('h1.cinzel', {
+                opacity: 0,
+                y: -50,
+                duration: 1,
+                ease: 'power2.out'
+            })
+            .from('.cormorant.text-xl', {
+                opacity: 0,
+                y: 30,
+                duration: 1,
+                ease: 'power2.out'
+            }, '-=0.5')
+            .from('.floating-candle', {
+                opacity: 0,
+                y: 30,
+                stagger: 0.2,
+                duration: 1,
+                ease: 'power2.out'
+            }, '-=0.5')
+            .from('section .animate-pulse-glow', {
+                opacity: 0,
+                y: 30,
+                duration: 1,
+                ease: 'power2.out'
+            }, '-=0.5');
+
+            // HISTOIRE SECTION
+            ScrollTrigger.batch('#histoire .card-hover', {
+                onEnter: batch => gsap.from(batch, {
+                    opacity: 0,
+                    y: 50,
+                    stagger: 0.15,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                }),
+                start: 'top 80%'
+            });
+
+            ScrollTrigger.batch('#histoire .relative', {
+                onEnter: batch => gsap.from(batch, {
+                    opacity: 0,
+                    x: (i) => i % 2 === 0 ? -30 : 30,
+                    stagger: 0.1,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                }),
+                start: 'top 85%'
+            });
+
+            // PROCESSUS SECTION
+            ScrollTrigger.batch('#processus .card-hover', {
+                onEnter: batch => gsap.from(batch, {
+                    opacity: 0,
+                    y: 50,
+                    stagger: 0.15,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                }),
+                start: 'top 80%'
+            });
+
+            // ELECTION SECTION
+            ScrollTrigger.batch('#election .cormorant.text-xl, #election button, #election .bg-black\\/80', {
+                onEnter: batch => gsap.from(batch, {
+                    opacity: 0,
+                    y: 30,
+                    stagger: 0.1,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                }),
+                start: 'top 80%'
+            });
+
+            // PAPES SECTION
+            ScrollTrigger.batch('#papes .group', {
+                onEnter: batch => gsap.from(batch, {
+                    opacity: 0,
+                    y: 50,
+                    stagger: 0.15,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                }),
+                start: 'top 80%'
+            });
+
+            // Hover effects
+            document.querySelectorAll('.card-hover, .group').forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    gsap.to(card, {
+                        y: -10,
+                        scale: 1.02,
+                        duration: 0.3,
+                        ease: 'power2.out'
+                    });
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    gsap.to(card, {
+                        y: 0,
+                        scale: 1,
+                        duration: 0.3,
+                        ease: 'power2.out'
+                    });
+                });
+            });
+
+            // Enhanced Confetti Creation
+            function createConfetti() {
+                const colors = ['#f00', '#0f0', '#00f', '#ff0', '#f0f', '#0ff', '#fff'];
+                const container = document.querySelector('.confetti-container');
+                
+                for (let i = 0; i < 150; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                    container.appendChild(confetti);
+
+                    gsap.to(confetti, {
+                        y: '100vh',
+                        x: (Math.random() - 0.5) * 300,
+                        rotation: Math.random() * 720,
+                        opacity: 1,
+                        duration: 4 + Math.random() * 2,
+                        ease: 'power1.out',
+                        delay: Math.random() * 0.5
+                    });
+                }
+            }
+
+            // Enhanced Smoke Animation
+            function createSmokeAnimation() {
+                const smoke1 = document.querySelector('.smoke-1');
+                const smoke2 = document.querySelector('.smoke-2');
+                const smoke3 = document.querySelector('.smoke-3');
+
+                const smokeTL = gsap.timeline();
+
+                smokeTL.to([smoke1, smoke2, smoke3], {
+                    opacity: 0.9,
+                    scale: 3,
+                    duration: 3,
+                    stagger: 0.3,
+                    ease: 'power2.out'
+                })
+                .to([smoke1, smoke2, smoke3], {
+                    opacity: 0,
+                    scale: 4,
+                    duration: 4,
+                    stagger: 0.3,
+                    ease: 'power2.in'
+                });
+            }
+
+            // Light Beam Animation
+            function createLightBeam() {
+                const lightBeam = document.querySelector('.light-beam');
+                gsap.to(lightBeam, {
+                    height: '100vh',
+                    opacity: 0,
+                    duration: 2,
+                    ease: 'power2.out'
+                });
+            }
+
+            // Enhanced Trigger Effect
+            const triggerSmokeEffect = () => {
+                const mainTL = gsap.timeline();
+
+                // Initial animations
+                mainTL.to("#habemus-button", {
+                    opacity: 0,
+                    y: 20,
+                    duration: 0.5,
+                    ease: "power2.in"
+                });
+
+                // Create effects
+                createSmokeAnimation();
+                createConfetti();
+                createLightBeam();
+
+                // Show pope announcement with enhanced animation
+                mainTL.to("#pope-announcement", {
+                    display: "block",
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    ease: "back.out(1.7)"
+                }, "-=1.5");
+
+                // Animate pope name with typing effect
+                mainTL.to("#pope-name", {
+                    text: "Habemus Papam: LEON XIV",
+                    duration: 2,
+                    ease: "none"
+                }, "-=1");
+            };
+
+            // Initial animations when section comes into view
+            ScrollTrigger.create({
+                trigger: "#election",
+                start: "top center",
+                onEnter: () => {
+                    const initTL = gsap.timeline();
+                    
+                    initTL.to("#main-title", {
+                        opacity: 1,
+                        y: 0,
+                        duration: 1,
+                        ease: "power2.out"
+                    })
+                    .to("#title-underline", {
+                        opacity: 1,
+                        width: "100%",
+                        duration: 1,
+                        ease: "power2.inOut"
+                    }, "-=0.5")
+                    .to("#process-steps", {
+                        opacity: 1,
+                        duration: 1
+                    }, "-=0.5")
+                    .to(".step-item", {
+                        x: 0,
+                        stagger: 0.2,
+                        duration: 0.8,
+                        ease: "power2.out"
+                    }, "-=0.5")
+                    .to("#habemus-button", {
+                        opacity: 1,
+                        duration: 0.5
+                    }, "-=0.5");
+                }
+            });
+
+            document.getElementById("habemus-button").addEventListener("click", triggerSmokeEffect);
+
+            // Navigation smooth scroll
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            // Pope Slider Functionality
+            const cards = document.querySelectorAll('.pope-card');
+            const dots = document.querySelectorAll('.pagination-dot');
+            const prevBtn = document.getElementById('prev-pope');
+            const nextBtn = document.getElementById('next-pope');
+            let currentIndex = 0;
+
+            // Initialize first card
+            cards[0].classList.add('active');
+            dots[0].classList.add('active');
+
+            function updateSlider(index) {
+                // Update cards
+                cards.forEach((card, i) => {
+                    if (i === index) {
+                        gsap.to(card, {
+                            opacity: 1,
+                            x: 0,
+                            duration: 0.5,
+                            ease: 'power2.out'
+                        });
+                        card.classList.add('active');
+                    } else {
+                        gsap.to(card, {
+                            opacity: 0,
+                            x: i < index ? -100 : 100,
+                            duration: 0.5,
+                            ease: 'power2.in'
+                        });
+                        card.classList.remove('active');
+                    }
+                });
+
+                // Update dots
+                dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === index);
+                });
+
+                currentIndex = index;
+            }
+
+            // Event Listeners
+            prevBtn.addEventListener('click', () => {
+                const newIndex = (currentIndex - 1 + cards.length) % cards.length;
+                updateSlider(newIndex);
+            });
+
+            nextBtn.addEventListener('click', () => {
+                const newIndex = (currentIndex + 1) % cards.length;
+                updateSlider(newIndex);
+            });
+
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    updateSlider(index);
+                });
+            });
+
+            // Auto-play functionality
+            let autoplayInterval = setInterval(() => {
+                const newIndex = (currentIndex + 1) % cards.length;
+                updateSlider(newIndex);
+            }, 5000);
+
+            // Pause autoplay on hover
+            const sliderContainer = document.querySelector('.pope-slider-container');
+            sliderContainer.addEventListener('mouseenter', () => {
+                clearInterval(autoplayInterval);
+            });
+
+            sliderContainer.addEventListener('mouseleave', () => {
+                autoplayInterval = setInterval(() => {
+                    const newIndex = (currentIndex + 1) % cards.length;
+                    updateSlider(newIndex);
+                }, 5000);
+            });
+
+            // Navbar Animations
+            const navbarTL = gsap.timeline();
+            
+            navbarTL.to('.navbar-bg', {
+                y: 0,
+                duration: 1,
+                ease: 'power3.out'
+            })
+            .to('.nav-logo', {
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                ease: 'back.out(1.7)'
+            }, '-=0.5')
+            .to('.nav-link', {
+                y: 0,
+                opacity: 1,
+                stagger: 0.1,
+                duration: 0.8,
+                ease: 'power2.out'
+            }, '-=0.5')
+            .to('.nav-toggle', {
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                ease: 'power2.out'
+            }, '-=0.8');
+
+            // Scroll-based Navbar Animation
+            let lastScroll = 0;
+            const navbar = document.querySelector('nav');
+            const navbarBg = document.querySelector('.navbar-bg');
+
+            window.addEventListener('scroll', () => {
+                const currentScroll = window.pageYOffset;
+
+                if (currentScroll <= 0) {
+                    navbar.classList.remove('scroll-up');
+                    return;
+                }
+
+                if (currentScroll > lastScroll && !navbar.classList.contains('scroll-down')) {
+                    // Scroll Down
+                    navbar.classList.remove('scroll-up');
+                    navbar.classList.add('scroll-down');
+                    gsap.to(navbarBg, {
+                        y: '-100%',
+                        duration: 0.3,
+                        ease: 'power2.in'
+                    });
+                } else if (currentScroll < lastScroll && navbar.classList.contains('scroll-down')) {
+                    // Scroll Up
+                    navbar.classList.remove('scroll-down');
+                    navbar.classList.add('scroll-up');
+                    gsap.to(navbarBg, {
+                        y: 0,
+                        duration: 0.3,
+                        ease: 'power2.out'
+                    });
+                }
+                lastScroll = currentScroll;
+            });
+
+            // Mobile Menu Toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.querySelector('.mobile-menu');
+            const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenuButton.classList.toggle('active');
+                mobileMenu.classList.toggle('active');
+
+                if (mobileMenu.classList.contains('active')) {
+                    gsap.to(mobileNavLinks, {
+                        x: 0,
+                        opacity: 1,
+                        stagger: 0.1,
+                        duration: 0.5,
+                        ease: 'power2.out'
+                    });
+                } else {
+                    gsap.to(mobileNavLinks, {
+                        x: 100,
+                        opacity: 0,
+                        stagger: 0.1,
+                        duration: 0.3,
+                        ease: 'power2.in'
+                    });
+                }
+            });
+
+            // Active Link Highlight
+            const sections = document.querySelectorAll('section[id]');
+            const navLinks = document.querySelectorAll('.nav-link, .mobile-nav-link');
+
+            function highlightNavLink() {
+                const scrollY = window.pageYOffset;
+
+                sections.forEach(section => {
+                    const sectionHeight = section.offsetHeight;
+                    const sectionTop = section.offsetTop - 100;
+                    const sectionId = section.getAttribute('id');
+                    
+                    if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('text-red-400');
+                            if (link.getAttribute('href') === `#${sectionId}`) {
+                                link.classList.add('text-red-400');
+                            }
+                        });
+                    }
+                });
+            }
+
+            window.addEventListener('scroll', highlightNavLink);
+
+            // Smooth Scroll for Navigation Links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    const targetSection = document.querySelector(targetId);
+                    
+                    gsap.to(window, {
+                        duration: 1,
+                        scrollTo: {
+                            y: targetSection,
+                            offsetY: 70
+                        },
+                        ease: 'power2.inOut'
+                    });
+
+                    // Close mobile menu if open
+                    if (mobileMenu.classList.contains('active')) {
+                        mobileMenuButton.classList.remove('active');
+                        mobileMenu.classList.remove('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
